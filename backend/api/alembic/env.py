@@ -4,8 +4,7 @@ from alembic import context
 from sqlalchemy import engine_from_config, pool
 from sqlmodel import SQLModel
 
-from api.public.people.models import Person
-from api.public.towns.models import Town
+from api.models import ActivityLog, Task, Workspace  # noqa: F401
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.

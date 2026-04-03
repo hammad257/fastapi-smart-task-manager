@@ -18,8 +18,10 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
       - name: Run Tests
+        env:
+          DATABASE_URI: sqlite:///./ci.db
+          REDIS_ENABLED: "false"
         run: |
-          echo "${{ secrets.ENV_FILE }}" > .env
           cd backend
-          pip install -r api/requirements.txt && python api/init_db.py
-          pytest tests/test_towns.py
+          pip install -r api/requirements.txt
+          pytest tests/ -v

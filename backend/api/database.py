@@ -1,15 +1,11 @@
-from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
-from sqlalchemy.orm import sessionmaker
 from sqlmodel import Session, SQLModel, create_engine
-from sqlmodel.ext.asyncio import session
 
 from api.config import settings
-from api.public.people.crud import create_person
-from api.public.people.models import PersonCreate
-from api.public.towns.crud import create_town
-from api.public.towns.models import TownCreate
-
-# connect_args = {"check_same_thread": False}
+from api.models import ActivityLog, Task, Workspace  # noqa: F401 — register tables
+from api.crud import task as task_crud
+from api.crud import workspace as workspace_crud
+from api.schemas.task import TaskCreate
+from api.schemas.workspace import WorkspaceCreate
 
 engine = create_engine(settings.DATABASE_URI, echo=False)
 
@@ -23,31 +19,30 @@ def get_db():
         yield session
 
 
-def create_town_and_people(db: Session):
-    # Create towns
-    town_data = [
-        {"name": "Town A", "population": 10000, "country": "Country A"},
-        {"name": "Town B", "population": 15000, "country": "Country B"},
-        # Add more towns as needed
-    ]
-
-    created_towns = []
-    for town_info in town_data:
-        town = TownCreate(**town_info)
-        created_town = create_town(db, town)
-        created_towns.append(created_town)
-
-    # Create people
-    people_data = [
-        {"name": "Alice", "age": 30, "gender": "female", "town_id": created_towns[0].id},
-        {"name": "Bob", "age": 25, "gender": "male", "town_id": created_towns[1].id},
-        # Assign people to towns created above, adjust town_id as needed
-    ]
-
-    created_people = []
-    for person_info in people_data:
-        person = PersonCreate(**person_info)
-        created_person = create_person(db, person)
-        created_people.append(created_person)
-
-    return created_towns, created_people
+def seed_sample_data(db: Session) -> None:
+    """Idempotent demo seed when the database is empty."""
+    if workspace_crud.list_workspaces(db):
+        return
+    ws = workspace_crud.create_workspace(
+        db,
+        WorkspaceCreate(
+            name="Default workspace",
+            description="Sample workspace for local development",
+        ),
+    )
+    task_crud.create_task(
+        db,
+        TaskCreate(
+            title="Welcome — create your first task",
+            status="pending",
+            workspace_id=ws.id,
+        ),
+    )
+    task_crud.create_task(
+        db,
+        TaskCreate(
+            title="Review analytics dashboard",
+            status="completed",
+            workspace_id=ws.id,
+        ),
+    )
